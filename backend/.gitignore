@@ -1,0 +1,21 @@
+# Common
+node_modules/
+.vscode/
+.idea/
+*.swp
+*.log
+.DS_Store
+Thumbs.db
+.env
+
+# .NET Specific
+bin/
+obj/
+*.user
+*.userosscache
+*.sln.docstates
+
+# Secrets
+appsettings.Development.json
+# appsettings.json (usually project config, but add to ignore if it contains secrets)
+# appsettings.json
