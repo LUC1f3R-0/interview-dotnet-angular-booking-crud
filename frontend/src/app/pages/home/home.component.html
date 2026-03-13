@@ -1,67 +1,87 @@
-<div class="container">
-  <header>
+<div class="home-root">
+  <div class="home-header">
     <h1>Book Management</h1>
-    <button class="btn btn-add" (click)="openModal()">Add New Book</button>
-  </header>
+    <p class="home-subtitle">Manage your library in a sleek dark interface.</p>
+  </div>
 
-  <main>
-    <!-- Simple Modal for Add/Edit -->
-    <div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
-      <div class="modal-content" (click)="$event.stopPropagation()">
-        <h2>{{ isEditing ? 'Edit Book' : 'Add Book' }}</h2>
-        <form (ngSubmit)="saveBook()" #bookForm="ngForm">
-          <div class="form-group">
-            <label for="title">Title</label>
-            <input type="text" id="title" name="title" [(ngModel)]="currentBook.title" required>
+  <div class="home-content">
+    <div class="container">
+      <header>
+        <h1>Books</h1>
+        <button class="btn btn-save" (click)="openModal()">Add New Book</button>
+      </header>
+
+      <main>
+        <!-- Modal for Add/Edit -->
+        <div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+          <div class="modal-content" (click)="$event.stopPropagation()">
+            <h2>{{ isEditing ? 'Edit Book' : 'Add Book' }}</h2>
+            <form (ngSubmit)="saveBook()" #bookForm="ngForm">
+              <div class="form-group">
+                <label for="title">Title</label>
+                <input type="text" id="title" name="title" [(ngModel)]="currentBook.title" required>
+              </div>
+              <div class="form-group">
+                <label for="author">Author</label>
+                <input type="text" id="author" name="author" [(ngModel)]="currentBook.author" required>
+              </div>
+              <div class="form-group">
+                <label for="isbn">ISBN</label>
+                <input type="text" id="isbn" name="isbn" [(ngModel)]="currentBook.isbn" required>
+              </div>
+              <div class="form-group">
+                <label for="pubDate">Date</label>
+                <input type="date" id="pubDate" name="pubDate" [(ngModel)]="currentBook.publicationDate" required>
+              </div>
+              <div class="form-actions-modal">
+                <button type="submit" class="btn btn-save" [disabled]="!bookForm.form.valid || isLoading">
+                  <span *ngIf="!isLoading">{{ isEditing ? 'Update' : 'Save' }}</span>
+                  <span *ngIf="isLoading" class="spinner"></span>
+                  <span *ngIf="isLoading"> Processing...</span>
+                </button>
+                <button type="button" class="btn btn-cancel" (click)="closeModal()" [disabled]="isLoading">Cancel</button>
+              </div>
+            </form>
           </div>
-          <div class="form-group">
-            <label for="author">Author</label>
-            <input type="text" id="author" name="author" [(ngModel)]="currentBook.author" required>
-          </div>
-          <div class="form-group">
-            <label for="isbn">ISBN</label>
-            <input type="text" id="isbn" name="isbn" [(ngModel)]="currentBook.isbn" required>
-          </div>
-          <div class="form-group">
-            <label for="pubDate">Date</label>
-            <input type="date" id="pubDate" name="pubDate" [(ngModel)]="currentBook.publicationDate" required>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-add" [disabled]="!bookForm.form.valid">
-              {{ isEditing ? 'Update' : 'Save' }}
-            </button>
-            <button type="button" class="btn" (click)="closeModal()">Cancel</button>
-          </div>
-        </form>
-      </div>
+        </div>
+
+        <section class="table-section">
+          <table class="book-list">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>ISBN</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let book of books">
+                <td>{{ book.title }}</td>
+                <td>{{ book.author }}</td>
+                <td>{{ book.isbn }}</td>
+                <td>{{ book.publicationDate | date:'shortDate' }}</td>
+                <td class="actions">
+                  <button class="btn btn-edit" (click)="editBook(book)">Edit</button>
+                  <button class="btn btn-delete" (click)="deleteBook(book.id!)">Delete</button>
+                </td>
+              </tr>
+              <tr *ngIf="isLoading">
+                <td colspan="5" class="no-data">Loading books...</td>
+              </tr>
+              <tr *ngIf="!isLoading && books.length === 0">
+                <td colspan="5" class="no-data">No books found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <p *ngIf="errorMessage" class="error-banner">
+          {{ errorMessage }}
+        </p>
+      </main>
     </div>
-
-    <!-- Basic Table Layout -->
-    <table class="book-list">
-      <thead>
-        <tr>
-          <th>Title</th>
-          <th>Author</th>
-          <th>ISBN</th>
-          <th>Date</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let book of books">
-          <td>{{ book.title }}</td>
-          <td>{{ book.author }}</td>
-          <td>{{ book.isbn }}</td>
-          <td>{{ book.publicationDate | date:'shortDate' }}</td>
-          <td class="actions">
-            <button class="btn btn-edit" (click)="editBook(book)">Edit</button>
-            <button class="btn btn-delete" (click)="deleteBook(book.id!)">Delete</button>
-          </td>
-        </tr>
-        <tr *ngIf="books.length === 0">
-          <td colspan="5" style="text-align: center;">No books found.</td>
-        </tr>
-      </tbody>
-    </table>
-  </main>
+  </div>
 </div>
+

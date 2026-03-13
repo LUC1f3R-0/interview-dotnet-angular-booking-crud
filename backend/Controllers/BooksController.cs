@@ -1,4 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MyApi.Data;
+using MyApi.Dtos;
+using MyApi.Entities;
 
 namespace MyApi.Controllers;
 
@@ -6,61 +10,87 @@ namespace MyApi.Controllers;
 [Route("api/[controller]")]
 public class BooksController : ControllerBase
 {
-    private static List<Book> _books = new List<Book>
+    private readonly AppDbContext _context;
+
+    public BooksController(AppDbContext context)
     {
-        new Book { Id = 1, Title = "The Great Gatsby", Author = "F. Scott Fitzgerald", Isbn = "978-0743273565", PublicationDate = new DateTime(1925, 4, 10) },
-        new Book { Id = 2, Title = "1984", Author = "George Orwell", Isbn = "978-0451524935", PublicationDate = new DateTime(1949, 6, 8) }
-    };
+        _context = context;
+    }
 
     [HttpGet]
-    public ActionResult<IEnumerable<Book>> GetBooks() => Ok(_books);
+    public async Task<ActionResult<IEnumerable<BookDto>>> GetBooks()
+    {
+        return await _context.Books
+            .Select(b => new BookDto
+            {
+                Id = b.Id,
+                Title = b.Title,
+                Author = b.Author,
+                Isbn = b.Isbn,
+                PublicationDate = b.PublicationDate
+            })
+            .ToListAsync();
+    }
 
     [HttpGet("{id}")]
-    public ActionResult<Book> GetBook(int id)
+    public async Task<ActionResult<BookDto>> GetBook(int id)
     {
-        var book = _books.FirstOrDefault(b => b.Id == id);
+        var book = await _context.Books.FindAsync(id);
         if (book == null) return NotFound();
-        return Ok(book);
+
+        return new BookDto
+        {
+            Id = book.Id,
+            Title = book.Title,
+            Author = book.Author,
+            Isbn = book.Isbn,
+            PublicationDate = book.PublicationDate
+        };
     }
 
     [HttpPost]
-    public ActionResult<Book> CreateBook(Book book)
+    public async Task<ActionResult<BookDto>> CreateBook(BookDto bookDto)
     {
-        book.Id = _books.Count > 0 ? _books.Max(b => b.Id) + 1 : 1;
-        _books.Add(book);
-        return CreatedAtAction(nameof(GetBook), new { id = book.Id }, book);
+        var book = new Book
+        {
+            Title = bookDto.Title,
+            Author = bookDto.Author,
+            Isbn = bookDto.Isbn,
+            PublicationDate = bookDto.PublicationDate
+        };
+
+        _context.Books.Add(book);
+        await _context.SaveChangesAsync();
+
+        bookDto.Id = book.Id;
+        return CreatedAtAction(nameof(GetBook), new { id = book.Id }, bookDto);
     }
 
     [HttpPut("{id}")]
-    public IActionResult UpdateBook(int id, Book book)
+    public async Task<IActionResult> UpdateBook(int id, BookDto bookDto)
     {
-        var existingBook = _books.FirstOrDefault(b => b.Id == id);
+        if (id != bookDto.Id) return BadRequest();
+
+        var existingBook = await _context.Books.FindAsync(id);
         if (existingBook == null) return NotFound();
 
-        existingBook.Title = book.Title;
-        existingBook.Author = book.Author;
-        existingBook.Isbn = book.Isbn;
-        existingBook.PublicationDate = book.PublicationDate;
+        existingBook.Title = bookDto.Title;
+        existingBook.Author = bookDto.Author;
+        existingBook.Isbn = bookDto.Isbn;
+        existingBook.PublicationDate = bookDto.PublicationDate;
 
+        await _context.SaveChangesAsync();
         return NoContent();
     }
 
     [HttpDelete("{id}")]
-    public IActionResult DeleteBook(int id)
+    public async Task<IActionResult> DeleteBook(int id)
     {
-        var book = _books.FirstOrDefault(b => b.Id == id);
+        var book = await _context.Books.FindAsync(id);
         if (book == null) return NotFound();
 
-        _books.Remove(book);
+        _context.Books.Remove(book);
+        await _context.SaveChangesAsync();
         return NoContent();
     }
-}
-
-public class Book
-{
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string Author { get; set; } = string.Empty;
-    public string Isbn { get; set; } = string.Empty;
-    public DateTime PublicationDate { get; set; }
 }

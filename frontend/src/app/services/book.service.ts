@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, timeout } from 'rxjs';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface Book {
@@ -11,33 +11,39 @@ export interface Book {
   publicationDate: string;
 }
 
-const BACKEND_URL = environment.BACKEND_URL;
-
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class BookService {
-  private apiUrl = `${BACKEND_URL}/api/books`;
+  private readonly apiUrl = `${environment.backendUrl}/api/Books`;
+  private readonly apiKeyHeaderName = 'X-Api-Key';
+  private readonly apiKeyValue = environment.apiKey;
 
   constructor(private http: HttpClient) {}
 
-  getBooks(): Observable<Book[]> {
-    return this.http.get<Book[]>(this.apiUrl);
+  private getHttpOptions() {
+    return {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+        [this.apiKeyHeaderName]: this.apiKeyValue,
+      }),
+    };
   }
 
-  getBook(id: number): Observable<Book> {
-    return this.http.get<Book>(`${this.apiUrl}/${id}`);
+  getBooks(): Observable<Book[]> {
+    return this.http.get<Book[]>(this.apiUrl, this.getHttpOptions());
   }
 
   createBook(book: Book): Observable<Book> {
-    return this.http.post<Book>(this.apiUrl, book);
+    return this.http.post<Book>(this.apiUrl, book, this.getHttpOptions());
   }
 
   updateBook(id: number, book: Book): Observable<void> {
-    return this.http.put<void>(`${this.apiUrl}/${id}`, book);
+    return this.http.put<void>(`${this.apiUrl}/${id}`, book, this.getHttpOptions());
   }
 
   deleteBook(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+    return this.http.delete<void>(`${this.apiUrl}/${id}`, this.getHttpOptions());
   }
 }
+
